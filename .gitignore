@@ -1,0 +1,9 @@
+node_modules/
+.vscode-test/
+.vscode/*
+!.vscode/launch.json
+*.log
+.env
+.env.*
+*.vsix
+!red-panda-editor-1.0.0.vsix

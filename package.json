@@ -1,0 +1,114 @@
+{
+  "name": "red-panda-editor",
+  "displayName": "%name%",
+  "description": "%description%",
+  "publisher": "local-tools",
+  "version": "1.0.0",
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./src/extension.js",
+  "activationEvents": [
+    "onLanguage",
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": {
+      "supported": true
+    }
+  },
+  "contributes": {
+    "configurationDefaults": {
+      "editor.pasteAs.preferences": [
+        "text.relativeIndent"
+      ],
+      "editor.pasteAs.showPasteSelector": "never"
+    },
+    "commands": [
+      {
+        "command": "redPandaEditor.newLine",
+        "title": "%newLine%",
+        "enablement": "!editorReadonly && !editorHasSelection && !editorHasMultipleSelections && editorLangId =~ /^(c|cpp|cuda-cpp|objective-c|objective-cpp)$/"
+      },
+      {
+        "command": "redPandaEditor.wrapBraces",
+        "title": "%wrapBraces%",
+        "enablement": "!editorReadonly && editorHasSelection && !editorHasMultipleSelections && editorLangId =~ /^(c|cpp|cuda-cpp|objective-c|objective-cpp)$/"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "redPandaEditor.newLine",
+        "key": "enter",
+        "when": "editorTextFocus && !editorReadonly && !editorHasSelection && !editorHasMultipleSelections && !isComposing && !suggestWidgetVisible && !inSnippetMode && !renameInputVisible && !inlineChatFocused && editorLangId =~ /^(c|cpp|cuda-cpp|objective-c|objective-cpp)$/ && config.redPandaEditor.enabled && config.redPandaEditor.indentOnEnter && !redPandaEditor.legacyActive"
+      },
+      {
+        "command": "redPandaEditor.wrapBraces",
+        "key": "shift+[",
+        "when": "editorTextFocus && !editorReadonly && editorHasSelection && !editorHasMultipleSelections && !isComposing && !inSnippetMode && !renameInputVisible && editorLangId =~ /^(c|cpp|cuda-cpp|objective-c|objective-cpp)$/ && config.redPandaEditor.enabled && config.redPandaEditor.wrapSelection && !redPandaEditor.legacyActive"
+      }
+    ],
+    "configuration": {
+      "title": "%name%",
+      "properties": {
+        "redPandaEditor.enabled": {
+          "type": "boolean",
+          "default": true,
+          "scope": "language-overridable",
+          "description": "%enabled%"
+        },
+        "redPandaEditor.showPasteSelector": {
+          "type": "boolean",
+          "default": false,
+          "scope": "application",
+          "description": "%showPasteSelector%"
+        },
+        "redPandaEditor.indentOnDrop": {
+          "type": "boolean",
+          "default": true,
+          "scope": "language-overridable",
+          "description": "%indentOnDrop%"
+        },
+        "redPandaEditor.indentOnEnter": {
+          "type": "boolean",
+          "default": true,
+          "scope": "language-overridable",
+          "description": "%indentOnEnter%"
+        },
+        "redPandaEditor.indentAccessLabels": {
+          "type": "boolean",
+          "default": true,
+          "scope": "language-overridable",
+          "description": "%indentAccessLabels%"
+        },
+        "redPandaEditor.wrapSelection": {
+          "type": "boolean",
+          "default": true,
+          "scope": "language-overridable",
+          "description": "%wrapSelection%"
+        },
+        "redPandaEditor.alignToCursor": {
+          "type": "boolean",
+          "default": true,
+          "scope": "language-overridable",
+          "description": "%alignToCursor%"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node --test test/indent.test.js test/cpp.test.js test/editing.test.js test/drag.test.js test/linePaste.test.js test/matrix.test.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Tom-watw/VSCode-Red-Panda-Editor.git"
+  },
+  "homepage": "https://github.com/Tom-watw/VSCode-Red-Panda-Editor",
+  "license": "GPL-3.0-or-later"
+}
