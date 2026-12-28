@@ -112,12 +112,17 @@ function planWrap(state, prefix, selected, suffix, previous = '') {
     // Place the brace before the comment, keeping its unselected tail commented.
     let at = comment;
     while (at && (selected[at - 1] === ' ' || selected[at - 1] === '\t')) at--;
-    return formatBlock(state, '{' + selected.slice(0, at) + close + selected.slice(at), prefix, suffix);
+    const tail = selected.slice(at);
+    const plan = formatBlock(state, '{' + selected.slice(0, at) + close + tail, prefix, suffix);
+    plan.caret = plan.text.length - tail.length;
+    return plan;
   }
   if (comment >= 0) inner += '\n';
   // A trailing backslash splices the following line into the comment or macro.
   if (inner.endsWith('\n') && /\\[ \t]*$/.test(selected)) inner += '\n';
-  return formatBlock(state, '{' + inner + close, prefix, suffix);
+  const plan = formatBlock(state, '{' + inner + close, prefix, suffix);
+  if (terminate) plan.caret = plan.text.length - 1;
+  return plan;
 }
 
 module.exports = { documentChanged, stateBefore, scanBefore, planAccessLabel, planNewLine, planWrap };

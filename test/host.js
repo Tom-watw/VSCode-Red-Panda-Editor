@@ -4,7 +4,7 @@ const vscode = require('vscode');
 const assert = require('node:assert/strict');
 // Match the extension loader's drive-letter casing on Windows. Requiring a
 // second instance would bypass the session registered during activation.
-const extension = vscode.extensions.getExtension('local-tools.smart-indent');
+const extension = vscode.extensions.getExtension('local-tools.red-panda-editor');
 const { provider } = require(vscode.Uri.joinPath(extension.extensionUri, 'src', 'extension.js').fsPath);
 
 async function testLineCopy(token) {
@@ -423,11 +423,50 @@ async function testPasteSelector(token) {
   assert.equal(editor().inspect(selector).globalValue, undefined);
 }
 
+async function testPairEditing() {
+  const command = vscode.commands.executeCommand;
+  async function show(content) {
+    const doc = await vscode.workspace.openTextDocument({ language: 'cpp', content });
+    return vscode.window.showTextDocument(doc);
+  }
+  async function expect(editor, text, columns) {
+    const ready = () => editor.document.getText() === text &&
+      editor.selections.length === columns.length &&
+      editor.selections.every((s, i) => s.isEmpty && s.active.character === columns[i]);
+    for (let i = 0; i < 100 && !ready(); i++) await new Promise(resolve => setTimeout(resolve, 10));
+    assert.equal(editor.document.getText(), text);
+    assert.deepEqual(editor.selections.map(s => [s.start.character, s.end.character]),
+      columns.map(c => [c, c]));
+  }
+  for (const prefix of ['struct Node ', 'class Box final : public Base ', 'void f() ']) {
+    const editor = await show(prefix);
+    editor.selection = new vscode.Selection(0, prefix.length, 0, prefix.length);
+    await command('type', { text: '{' });
+    await expect(editor, prefix + (prefix.startsWith('void') ? '{}' : '{};'), [prefix.length + 1]);
+    await command('undo');
+    assert.equal(editor.document.getText(), prefix);
+  }
+  for (const [left, right] of ['()', '[]', '{}', '<>', '""', "''"]) {
+    const editor = await show('abc + d');
+    editor.selection = new vscode.Selection(0, 3, 0, 0);
+    if (left === '{') await command('redPandaEditor.wrapBraces');
+    else await command('type', { text: left });
+    await expect(editor, left + 'abc' + right + ' + d', [5]);
+    await command('type', { text: '!' });
+    assert.equal(editor.document.getText(), left + 'abc' + right + '! + d');
+  }
+  const multi = await show('abc + def');
+  multi.selections = [new vscode.Selection(0, 0, 0, 3), new vscode.Selection(0, 9, 0, 6)];
+  await command('type', { text: '(' });
+  await expect(multi, '(abc) + (def)', [5, 13]);
+}
+
 // Run inside an isolated VS Code extension host without touching the system clipboard.
 async function run() {
   await extension.activate();
   assert.equal(vscode.workspace.getConfiguration('editor').get('pasteAs.preferences')[0], 'text.relativeIndent');
-  assert.equal(extension.packageJSON.displayName, vscode.env.language === 'zh-cn' ? '智能缩进' : 'Red Panda Editor');
+  assert.equal(extension.packageJSON.displayName, vscode.env.language === 'zh-cn' ? '小熊猫编辑器' : 'Red Panda Editor');
+  await testPairEditing();
   for (const insertSpaces of [true, false]) await testAccessLabels(insertSpaces);
   await testAccessLabelGuards();
   for (const insertSpaces of [true, false]) await testEditing(insertSpaces);

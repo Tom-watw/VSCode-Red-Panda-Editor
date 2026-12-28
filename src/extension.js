@@ -5,6 +5,7 @@ const { planPaste, reindentCopiedLine, cppLanguages, precedingLines } = require(
 const { documentChanged, stateBefore, planAccessLabel, planNewLine, planWrap } = require('./editing');
 const { trackInternalDrops } = require('./drag');
 const { trackLinePasteSwitch } = require('./linePaste');
+const { trackPairs } = require('./pairs');
 
 const kind = vscode.DocumentDropOrPasteEditKind.Text.append('relativeIndent');
 const lineCopyMime = 'application/vnd.local-tools.smart-indent.line';
@@ -257,7 +258,9 @@ function smartEdit(wrap) {
   for (let i = start.line - 1; i >= 0 && !previous.trim(); i--) previous = document.lineAt(i).text;
   const plan = planWrap(state, prefix, selected, suffix, previous);
   if (!plan) return native();
-  return insert(editor, new vscode.Range(plan.replacePrefix ? line.range.start : start, end), plan.text);
+  const at = plan.caret ?? plan.text.length;
+  return insert(editor, new vscode.Range(plan.replacePrefix ? line.range.start : start, end),
+    plan.text.slice(0, at), plan.text.slice(at));
 }
 
 async function activate(context) {
@@ -268,7 +271,7 @@ async function activate(context) {
     const chinese = vscode.env.language === 'zh-cn';
     const manage = chinese ? '查看旧版' : 'Show previous extension';
     vscode.window.showWarningMessage(chinese
-      ? '智能缩进已暂停。请禁用旧版 local-tools.relative-paste，然后重新加载窗口。'
+      ? '小熊猫编辑器已暂停。请禁用旧版 local-tools.relative-paste，然后重新加载窗口。'
       : 'Red Panda Editor is paused. Disable local-tools.relative-paste and reload the window.',
     manage).then(choice => {
       if (choice === manage) return vscode.commands.executeCommand(
@@ -281,6 +284,7 @@ async function activate(context) {
     linePasteSwitch,
     vscode.workspace.onDidChangeTextDocument(documentChanged),
     vscode.workspace.onDidChangeTextDocument(indentAccessLabel),
+    ...trackPairs(vscode),
     ...trackInternalDrops(vscode, indentInternalDrop),
     vscode.languages.registerDocumentDropEditProvider('*', provider, {
       providedDropEditKinds: [kind], dropMimeTypes: ['text/plain']

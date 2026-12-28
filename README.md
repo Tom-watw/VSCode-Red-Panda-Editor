@@ -1,8 +1,6 @@
 # 小熊猫编辑器 · Red Panda Editor
 
-**v1.0.0** 是小熊猫编辑器的首个版本，以 [智能缩进 v1.8.5](https://github.com/Tom-watw/VSCode-Smart-Indent/tree/82264e0f6fff2d668b39e92f6dba69648ad58f3c) 为基础，将其完整功能集成到本扩展中。
-
-当前版本包含智能粘贴、整行复制粘贴、鼠标拖放缩进、C/C++ 换行缩进、C++ 访问说明符对齐，以及使用大括号包裹选区等功能。原有的 `smartIndent.*` 设置和命令命名空间已统一调整为 `redPandaEditor.*`，避免与独立安装的“智能缩进”扩展发生配置和命令冲突。
+**v1.1.0** 新增 `struct`、`class` 定义末尾的分号补全，并调整用括号或引号包裹选区后的光标位置。原有的智能粘贴、拖放、换行、访问说明符对齐和多行大括号缩进继续保留。
 
 需要 VS Code 1.100 或更新版本。编辑没有扩展名的文件或 `.txt` 时，可在右下角将语言模式切换为 C++。
 
@@ -14,18 +12,26 @@
 - 许可证：GNU GPL v3
 - 本项目在保留原功能的基础上，重新命名扩展、命令和设置命名空间，并补充本项目的文档与打包文件。
 
-## v1.8.4 修复
-
-- `public: int x;` 和 `case 1: return;` 这样的写法也会与所属代码块对齐。
-- 无大括号的嵌套语句中，`return {};` 和 Lambda 内的大括号不会提前结束外层条件语句。`else` 和 `do … while` 末尾的 `while` 会回到相应层级。
-- 用大括号包裹部分选区时，右大括号不会被末尾的 `//` 注释吞掉。
-- 包含 `if`、`while` 等字样的中文标识符按完整名称识别。拖放预计算和换行计算可以独立读取不同位置的语法状态。
-
 ## 安装
 
-[下载智能缩进 v1.0.0 安装包](./red-panda-editor-1.0.0.vsix)。在 GitHub 文件页面点击下载按钮即可保存。
+下载 [red-panda-editor-1.1.0.vsix](./red-panda-editor-1.1.0.vsix)。在 VS Code 的扩展视图右上角打开“…”菜单，选择“从 VSIX 安装…”，选中安装包并重新加载窗口。可直接覆盖 v1.0.0。若已安装独立的“智能缩进”或旧版 `local-tools.relative-paste`，请先禁用，以免重复处理同一次输入。
 
-在扩展视图右上角的“…”菜单中选择“从 VSIX 安装…”，选中 `red-panda-editor-1.0.0.vsix`，然后在命令面板执行“开发人员: 重新加载窗口”。v1.6.1 及后续版本可直接覆盖升级。若仍在使用 v1.6.0 或更早版本，请先禁用 `local-tools.relative-paste`，自定义设置和快捷键中的 `relativePaste.` 前缀也需改为 `redPandaEditor.`。
+## 类型定义末尾的分号
+
+在 C/C++ 系列语言中输入 `{`，当 VS Code 自动补出 `}` 且当前位置是 `struct` 或 `class` 定义的开头时，扩展会在右大括号后补上 `;`。下例中的 `│` 表示光标。
+
+```cpp
+struct Node {│};
+class Box final : public Base {│};
+```
+
+按 Enter 可继续在花括号内编写成员。已有分号会保留。关闭 `editor.autoClosingBrackets` 后，单独输入 `{` 不会触发此功能。识别依据是源码中的声明和词法上下文，扩展不会展开宏。
+
+## 包裹后的光标
+
+选中 `x + y` 再按 `(`，结果为 `(x + y)│`。选中 `abc` 再按 `"`，结果为 `"abc"│`。包裹后的文字不再选中，可以直接继续输入。反向选区和多个选区同样适用。
+
+原生包裹遵循当前语言的配对规则和 `editor.autoSurround` 设置。扩展另有 C/C++ 多行 `{` 包裹命令，由 `redPandaEditor.wrapSelection` 控制。若此命令同时生成分号，光标停在 `}│;` 的位置。
 
 ## C++ 访问说明符
 
@@ -94,7 +100,7 @@ void run() {
 }
 ```
 
-选中完整代码行时，大括号各占一行。选区终点落在 `done();` 的行首或前导缩进里时，该行原样保留在括号外。只选中部分表达式时，大括号紧贴选区。单行选区和多光标沿用 VS Code 的编辑行为。其他键盘布局可在快捷键设置中为“智能缩进：用大括号包裹选区”绑定对应按键。
+选中完整代码行时，大括号各占一行。选区终点落在 `done();` 的行首或前导缩进里时，该行原样保留在括号外。只选中部分表达式时，大括号紧贴选区。单行选区和多光标由 VS Code 包裹，扩展随后将光标移到右括号后。其他键盘布局可在快捷键设置中为“小熊猫编辑器：用大括号包裹选区”绑定对应按键。
 
 ## 整行复制与粘贴
 
@@ -178,11 +184,11 @@ if (ready) {
 
 ## 设置
 
-在设置中搜索 `smartIndent`。
+在设置中搜索 `redPandaEditor`。
 
 | 设置 | 默认值 | 作用 |
 | --- | --- | --- |
-| `redPandaEditor.enabled` | `true` | 智能缩进总开关 |
+| `redPandaEditor.enabled` | `true` | 小熊猫编辑器总开关 |
 | `redPandaEditor.showPasteSelector` | `false` | 是否弹出选择模式按钮（粘贴后的剪刀图标） |
 | `redPandaEditor.indentOnDrop` | `true` | 拖动选区和拖入纯文本时重新计算缩进 |
 | `redPandaEditor.indentOnEnter` | `true` | 按 Enter 时计算下一行缩进 |
@@ -196,9 +202,9 @@ if (ready) {
 
 ## 实现参考
 
-v1.7.0 参考了小熊猫 C++ 的 [QSynEdit::dropEvent](https://github.com/royqh1979/RedPanda-CPP/blob/v3.5/libs/qsynedit/qsynedit/qsynedit.cpp#L6676-L6773) 和 VS Code 的 [DragAndDropCommand](https://github.com/microsoft/vscode/blob/main/src/vs/editor/contrib/dnd/browser/dragAndDropCommand.ts)。拖放和粘贴共用一套插入逻辑。
+上游智能缩进 v1.7.0 参考了小熊猫 C++ 的 [QSynEdit::dropEvent](https://github.com/royqh1979/RedPanda-CPP/blob/v3.5/libs/qsynedit/qsynedit/qsynedit.cpp#L6676-L6773) 和 VS Code 的 [DragAndDropCommand](https://github.com/microsoft/vscode/blob/main/src/vs/editor/contrib/dnd/browser/dragAndDropCommand.ts)。拖放和粘贴共用一套插入逻辑。
 
-v1.6.0 参考了小熊猫 C++ 的 [QSynEdit 换行逻辑](https://github.com/royqh1979/RedPanda-CPP/blob/v3.5/libs/qsynedit/qsynedit/qsynedit.cpp#L2385-L2455) 和 [Editor::handleBraceCompletion 选区处理](https://github.com/royqh1979/RedPanda-CPP/blob/v3.5/RedPandaIDE/src/editor.cpp#L2666-L2745)。
+上游智能缩进 v1.6.0 参考了小熊猫 C++ 的 [QSynEdit 换行逻辑](https://github.com/royqh1979/RedPanda-CPP/blob/v3.5/libs/qsynedit/qsynedit/qsynedit.cpp#L2385-L2455) 和 [Editor::handleBraceCompletion 选区处理](https://github.com/royqh1979/RedPanda-CPP/blob/v3.5/RedPandaIDE/src/editor.cpp#L2666-L2745)。
 
 C/C++ 引擎参考了 [Red Panda C++ v3.5](https://github.com/royqh1979/RedPanda-CPP/tree/v3.5) 的 [QSynEdit 粘贴流程](https://github.com/royqh1979/RedPanda-CPP/blob/v3.5/libs/qsynedit/qsynedit/qsynedit.cpp#L5755-L5851)、[CppFormatter 缩进计算](https://github.com/royqh1979/RedPanda-CPP/blob/v3.5/libs/qsynedit/qsynedit/formatter/cppformatter.cpp#L24-L193) 和 [CppSyntaxer 语法状态](https://github.com/royqh1979/RedPanda-CPP/blob/v3.5/libs/qsynedit/qsynedit/syntaxer/cpp.cpp)。本插件使用 JavaScript 独立实现，保留 VS Code 原生整行粘贴和选区右侧原文。
 
@@ -206,9 +212,9 @@ C/C++ 引擎参考了 [Red Panda C++ v3.5](https://github.com/royqh1979/RedPanda
 
 用 VS Code 打开项目后按 F5 即可调试。Windows 下执行 `pwsh -File ./package.ps1` 可重新生成 VSIX，无需安装 npm 依赖。
 
-运行以下命令测试缩进规则、粘贴模式切换和拖放。也可单独运行 `node --test test/matrix.test.js`，检查不同缩进和换行符组合下的重复粘贴结果，并对照拖放预计算和重新计算的结果。
+运行以下命令测试分号补全、包裹后的光标、缩进规则、粘贴模式切换和拖放。也可单独运行 `node --test test/matrix.test.js`，检查不同缩进和换行符组合下的重复粘贴结果，并对照拖放预计算和重新计算的结果。
 
 ```sh
-node --test test/indent.test.js test/cpp.test.js test/editing.test.js test/drag.test.js test/linePaste.test.js test/matrix.test.js
+npm test
 ```
 

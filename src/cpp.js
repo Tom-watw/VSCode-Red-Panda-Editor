@@ -95,6 +95,12 @@ class CppIndent {
       // Exclude template parameters, forward declarations and functions
       // using an elaborated type such as "struct Result make()".
       if (value === ':') this.classHead = { ...head, bases: true };
+      // A second name in "struct Point p{}" declares a variable. A
+      // qualified class name, attributes and a base list are still valid.
+      if (!head.bases && /^[_\p{XID_Start}]/u.test(value) &&
+          !['alignas', '__attribute__', '__declspec', 'final'].includes(value)) {
+        this.classHead = head.named && previous !== '::' ? undefined : { ...head, named: true };
+      }
       if (value === '>' || value === ')' || value === '=' || value === '*' || value === '&' ||
           (value === ',' && !head.bases) ||
           (value === '(' && !['alignas', '__attribute__', '__declspec', 'decltype'].includes(previous))) {

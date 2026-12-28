@@ -7,3 +7,4 @@ node_modules/
 .env.*
 *.vsix
 !red-panda-editor-1.0.0.vsix
+!red-panda-editor-1.1.0.vsix
